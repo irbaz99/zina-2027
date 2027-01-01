@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>Runner 2027 • Cartoon Jump</title>
+  <style>
+    * { box-sizing: border-box; touch-action: none; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0; min-height: 100vh; display: grid; place-items: center;
+      background: #fef08a; color: #111827; padding: 12px;
+    }
+    .wrap { width: 100%; max-width: 420px; }
+    .hud {
+      display: flex; justify-content: space-between; align-items: center; gap: 6px;
+      margin-bottom: 8px; font-weight: 900; font-size: 13px;
+      background: #ffffff; border: 3px solid #111827; border-radius: 14px;
+      padding: 8px 11px; box-shadow: 4px 4px 0 #111827;
+    }
+    .hud-right { display: flex; align-items: center; gap: 7px; }
+    .streak-pill {
+      background: #fed7aa; border: 2px solid #111827; border-radius: 999px;
+      padding: 2px 8px; font-size: 12px; font-weight: 900; white-space: nowrap;
+    }
+    .sound-btn {
+      border: 2.5px solid #111827; border-radius: 10px; padding: 4px 8px;
+      font-size: 13px; font-weight: 900; cursor: pointer; background: #fde047;
+      box-shadow: 2px 2px 0 #111827;
+    }
+    canvas {
+      width: 100%; height: 520px; display: block;
+      border-radius: 22px; border: 4px solid #111827;
+      box-shadow: 7px 7px 0 #111827;
+      background: #e0f2fe;
+    }
+    .controls {
+      display: grid; grid-template-columns: 1fr 1.2fr 1fr; gap: 8px; margin-top: 12px;
+    }
+    button.move-btn {
+      border: 3px solid #111827; border-radius: 16px; padding: 13px 8px; font-size: 15px;
+      font-weight: 900; cursor: pointer; color: #111827;
+      box-shadow: 4px 4px 0 #111827;
+      transition: transform 0.08s ease, box-shadow 0.08s ease;
+    }
+    #leftBtn, #rightBtn { background: #38bdf8; }
+    #jumpBtn { background: #4ade80; }
+    button.move-btn:active, .sound-btn:active, .reset-records-btn:active {
+      transform: translate(3px, 3px);
+      box-shadow: 0 0 0 #111827;
+    }
+    .overlay {
+      text-align: center; margin-top: 10px; font-size: 13px; font-weight: 800; color: #111827;
+    }
+    .extra-actions {
+      display: flex; justify-content: center; margin-top: 8px;
+    }
+    .reset-records-btn {
+      border: 2.5px solid #111827; border-radius: 10px; padding: 5px 12px;
+      font-size: 12px; font-weight: 900; cursor: pointer;
+      background: #fecdd3; color: #111827;
+      box-shadow: 2px 2px 0 #111827;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="hud">
+      <div>النقاط: <span id="score">0</span></div>
+      <div class="hud-right">
+        <div class="streak-pill">🔥 <span id="streak">0</span> / 🏆 <span id="bestStreak">0</span></div>
+        <div>الأعلى: <span id="best">0</span></div>
+        <button class="sound-btn" id="soundBtn" type="button" aria-label="تبديل الصوت">🔊</button>
+      </div>
+    </div>
+    <canvas id="game" width="420" height="520"></canvas>
+    <div class="controls">
+      <button class="move-btn" id="leftBtn">⬅️ يسار</button>
+      <button class="move-btn" id="jumpBtn">⬆️ قفز</button>
+      <button class="move-btn" id="rightBtn">يمين ➡️</button>
+    </div>
+    <div class="overlay" id="status">سلسلة قفز متتالية = نقاط أكثر • تفادى الوردي • <span id="restart" style="color:#0284c7;cursor:pointer;text-decoration:underline;">إعادة</span></div>
+    <div class="extra-actions">
+      <button class="reset-records-btn" id="resetRecordsBtn" type="button">🗑️ تصفير الأرقام القياسية</button>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('game');
+    const ctx = canvas.getContext('2d');
+    const scoreEl = document.getElementById('score');
+    const bestEl = document.getElementById('best');
+    const streakEl = document.getElementById('streak');
+    const bestStreakEl = document.getElementById('bestStreak');
+    const statusEl = document.getElementById('status');
+    const soundBtn = document.getElementById('soundBtn');
+    const resetRecordsBtn = document.getElementById('resetRecordsBtn');
+
+    const lanes = [70, 210, 350];
+    let lane = 1;
+    let playerX = lanes[lane];
+    const baseY = 448;
+
+    let jumpZ = 0;
+    let jumpVel = 0;
+    const gravity = 0.85;
+
+    let items = [];
+    let popups = [];
+    let speed = 5.2;
+    let score = 0;
+    let streak = 0;
+    let best = Number(localStorage.getItem('runner_best') || 0);
+    let bestStreak = Number(localStorage.getItem('runner_best_streak') || 0);
+    let gameOver = false;
+    let spawnTimer = 0;
+    let tick = 0;
+    let touchStartX = null;
+    let touchStartY = null;
+    let soundEnabled = localStorage.getItem('runner_sound') !== 'off';
+    let audioCtx = null;
+
+    bestEl.textContent = best;
+    streakEl.textContent = streak;
+    bestStreakEl.textContent = bestStreak;
+    soundBtn.textContent = soundEnabled ? '🔊' : '🔇';
+
+    function getAudioCtx() {
+      if (!soundEnabled) return null;
+      const AudioContext = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContext) return null;
+      if (!audioCtx) audioCtx = new AudioContext();
+      if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+      return audioCtx;
+    }
+
+    function playTone(type, startFreq, endFreq, duration, volume) {
+      const ctxAudio = getAudioCtx();
+      if (!ctxAudio) return;
+      const now = ctxAudio.currentTime;
+      const osc = ctxAudio.createOscillator();
+      const gain = ctxAudio.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(startFreq, now);
+      osc.frequency.exponentialRampToValueAtTime(endFreq, now + duration * 0.75);
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(volume, now + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+      osc.connect(gain);
+      gain.connect(ctxAudio.destination);
+      osc.start(now);
+      osc.stop(now + duration + 0.02);
+    }
+
+    const playJumpSound = () => playTone('sine', 280, 560, 0.14, 0.06);
+    const playCoinSound = () => playTone('triangle', 660, 990, 0.14, 0.08);
+    const playBonusSound = (s) => playTone('triangle', 760 + Math.min(400, s * 60), 1240 + Math.min(400, s * 70), 0.18, 0.085);
+    const playGameOverSound = () => playTone('sawtooth', 310, 110, 0.32, 0.07);
+
+    function addScore(pts) {
+      score += pts;
+      scoreEl.textContent = score;
+      if (score > best) {
+        best = score;
+        localStorage.setItem('runner_best', best);
+        bestEl.textContent = best;
+      }
+    }
+
+    function setStreak(val) {
+      streak = val;
+      streakEl.textContent = streak;
+      if (streak > bestStreak) {
+        bestStreak = streak;
+        localStorage.setItem('runner_best_streak', bestStreak);
+        bestStreakEl.textContent = bestStreak;
+      }
+    }
+
+    function addPopup(x, y, text, color) {
+      popups.push({ x, y, text, color, life: 42 });
+    }
+
+    soundBtn.onclick = () => {
+      soundEnabled = !soundEnabled;
+      localStorage.setItem('runner_sound', soundEnabled ? 'on' : 'off');
+      soundBtn.textContent = soundEnabled ? '🔊' : '🔇';
+      if (soundEnabled) playCoinSound();
+    };
+
+    resetRecordsBtn.onclick = () => {
+      if (confirm('واش متأكد بغيتي تصفر أعلى نتيجة وأعلى سلسلة (streak)؟')) {
+        best = 0;
+        bestStreak = 0;
+        localStorage.removeItem('runner_best');
+        localStorage.removeItem('runner_best_streak');
+        bestEl.textContent = 0;
+        bestStreakEl.textContent = 0;
+      }
+    };
+
+    function resetGame() {
+      lane = 1;
+      playerX = lanes[lane];
+      jumpZ = 0;
+      jumpVel = 0;
+      items = [];
+      popups = [];
+      speed = 5.2;
+      score = 0;
+      setStreak(0);
+      gameOver = false;
+      scoreEl.textContent = 0;
+      statusEl.innerHTML = 'سلسلة قفز متتالية = نقاط أكثر • تفادى الوردي • <span id="restart" style="color:#0284c7;cursor:pointer;text-decoration:underline;">إعادة</span>';
+      document.getElementById('restart').onclick = resetGame;
+    }
+
+    function moveLane(dir) {
+      if (gameOver) return;
+      getAudioCtx();
+      lane = Math.max(0, Math.min(2, lane + dir));
+    }
+
+    function jump() {
+      if (gameOver) return;
+      getAudioCtx();
+      if (jumpZ === 0) {
+        jumpVel = 14.5;
+        playJumpSound();
+      }
+    }
+
+    document.getElementById('leftBtn').onclick = () => moveLane(-1);
+    document.getElementById('rightBtn').onclick = () => moveLane(1);
+    document.getElementById('jumpBtn').onclick = jump;
+    document.getElementById('restart').onclick = resetGame;
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft' || e.key === 'a') moveLane(-1);
+      if (e.key === 'ArrowRight' || e.key === 'd') moveLane(1);
+      if (e.key === 'ArrowUp' || e.key === 'w' || e.key === ' ') {
+        e.preventDefault();
+        jump();
+      }
+      if (e.key === 'r' && gameOver) resetGame();
+    });
+
+    canvas.addEventListener('touchstart', (e) => {
+      getAudioCtx();
+      touchStartX = e.touches[0].clientX;
+      touchStartY = e.touches[0].clientY;
+    });
+
+    canvas.addEventListener('touchend', (e) => {
+      if (touchStartX === null || touchStartY === null) return;
+      const dx = e.changedTouches[0].clientX - touchStartX;
+      const dy = e.changedTouches[0].clientY - touchStartY;
+      if (dy < -30 && Math.abs(dy) > Math.abs(dx)) {
+        jump();
+      } else if (Math.abs(dx) > 25) {
+        moveLane(dx > 0 ? 1 : -1);
+      }
+      touchStartX = null;
+      touchStartY = null;
+    });
+
+    function spawnItem() {
+      const l = Math.floor(Math.random() * 3);
+      const r = Math.random();
+      let type = 'low';
+      if (r < 0.35) type = 'coin';
+      else if (r < 0.68) type = 'low';
+      else type = 'high';
+      items.push({ lane: l, y: -35, type, bonusAwarded: false });
+    }
+
+    function drawCartoonCoin(x, y) {
+      ctx.save();
+      ctx.fillStyle = '#111827';
+      ctx.beginPath();
+      ctx.arc(x + 3, y + 3, 15, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#facc15';
+      ctx.strokeStyle = '#111827';
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.arc(x, y, 15, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#fef9c3';
+      ctx.beginPath();
+      ctx.arc(x - 5, y - 5, 4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawCartoonObstacle(x, y, isHigh) {
+      const w = 64;
+      const h = isHigh ? 56 : 34;
+      const left = x - w / 2;
+      const top = y - h / 2;
+
+      ctx.save();
+      ctx.fillStyle = '#111827';
+      ctx.beginPath();
+      ctx.roundRect(left + 4, top + 4, w, h, 10);
+      ctx.fill();
+
+      ctx.fillStyle = isHigh ? '#fb7185' : '#4ade80';
+      ctx.strokeStyle = '#111827';
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.roundRect(left, top, w, h, 10);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#fde047';
+      ctx.fillRect(left + 10, top + 6, 10, h - 12);
+      ctx.fillRect(left + w - 20, top + 6, 10, h - 12);
+      ctx.strokeRect(left + 10, top + 6, 10, h - 12);
+      ctx.strokeRect(left + w - 20, top + 6, 10, h - 12);
+      ctx.restore();
+    }
+
+    function drawCartoonPlayer(x, y, z) {
+      const bob = z === 0 ? Math.sin(tick * 0.28) * 3 : 0;
+      const scale = 1 + Math.min(0.28, z / 280);
+
+      ctx.save();
+      ctx.fillStyle = 'rgba(17, 24, 39, 0.22)';
+      ctx.beginPath();
+      ctx.ellipse(x, baseY + 34, Math.max(12, 24 - z * 0.12), 7, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      ctx.save();
+      ctx.translate(x, y - z + bob);
+      ctx.scale(scale, scale);
+
+      const legSwing = z === 0 ? Math.sin(tick * 0.35) * 7 : 4;
+      ctx.strokeStyle = '#111827';
+      ctx.lineWidth = 3.5;
+      ctx.fillStyle = '#4ade80';
+      ctx.beginPath();
+      ctx.roundRect(-16, 12 + legSwing * 0.4, 12, 18, 6);
+      ctx.roundRect(4, 12 - legSwing * 0.4, 12, 18, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath();
+      ctx.roundRect(-22, -10, 44, 28, 12);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#fde68a';
+      ctx.beginPath();
+      ctx.arc(0, -24, 17, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#c084fc';
+      ctx.beginPath();
+      ctx.roundRect(-18, -42, 36, 13, 7);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#111827';
+      ctx.beginPath();
+      ctx.arc(-6, -25, 3, 0, Math.PI * 2);
+      ctx.arc(6, -25, 3, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    function loop() {
+      tick++;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      ctx.strokeStyle = 'rgba(17, 24, 39, 0.25)';
+      ctx.lineWidth = 3.5;
+      [140, 280].forEach(x => {
+        ctx.beginPath();
+        ctx.setLineDash([14, 14]);
+        ctx.lineDashOffset = -(tick * speed * 0.6);
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, canvas.height);
+        ctx.stroke();
+      });
+      ctx.setLineDash([]);
+
+      if (!gameOver) {
+        playerX += (lanes[lane] - playerX) * 0.25;
+
+        if (jumpZ > 0 || jumpVel > 0) {
+          jumpZ += jumpVel;
+          jumpVel -= gravity;
+          if (jumpZ <= 0) {
+            jumpZ = 0;
+            jumpVel = 0;
+          }
+        }
+
+        speed = Math.min(12.5, speed + 0.0025);
+        spawnTimer++;
+        if (spawnTimer > Math.max(26, 50 - speed * 2)) {
+          spawnItem();
+          spawnTimer = 0;
+        }
+
+        for (let i = items.length - 1; i >= 0; i--) {
+          const it = items[i];
+          it.y += speed;
+          const x = lanes[it.lane];
+
+          if (it.type === 'coin') {
+            drawCartoonCoin(x, it.y);
+          } else {
+            drawCartoonObstacle(x, it.y, it.type === 'high');
+          }
+
+          if (it.lane === lane && Math.abs(it.y - baseY) < 34) {
+            if (it.type === 'coin') {
+              addScore(10);
+              playCoinSound();
+              addPopup(x, baseY - 52, '+10', '#eab308');
+              items.splice(i, 1);
+              continue;
+            } else {
+              const clearedLow = it.type === 'low' && jumpZ > 36;
+              if (clearedLow && !it.bonusAwarded) {
+                it.bonusAwarded = true;
+                setStreak(streak + 1);
+                const bonus = Math.min(35, 15 + (streak - 1) * 5);
+                addScore(bonus);
+                playBonusSound(streak);
+                addPopup(x, baseY - 68, `+${bonus} 🔥${streak}`, '#16a34a');
+              } else if (!clearedLow) {
+                gameOver = true;
+                setStreak(0);
+                playGameOverSound();
+                statusEl.innerHTML = 'خسرت! <span id="re2" style="color:#0284c7;cursor:pointer;text-decoration:underline;">عاود اللعب</span>';
+                document.getElementById('re2').onclick = resetGame;
+              }
+            }
+          }
+
+          if (it.y > canvas.height + 45) items.splice(i, 1);
+        }
+      }
+
+      for (let i = popups.length - 1; i >= 0; i--) {
+        const p = popups[i];
+        p.y -= 1.3;
+        p.life--;
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, p.life / 42);
+        ctx.font = '900 18px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = '#111827';
+        ctx.strokeText(p.text, p.x, p.y);
+        ctx.fillStyle = p.color;
+        ctx.fillText(p.text, p.x, p.y);
+        ctx.restore();
+        if (p.life <= 0) popups.splice(i, 1);
+      }
+
+      drawCartoonPlayer(playerX, baseY, jumpZ);
+      requestAnimationFrame(loop);
+    }
+
+    loop();
+  </script>
+</body>
+</html>
