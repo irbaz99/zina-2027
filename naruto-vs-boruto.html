@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Naruto vs Boruto • HP & Auto-Battle</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: #050811; color: #f8fafc; overflow: hidden; }
+    canvas { display: block; width: 100vw; height: 100vh; cursor: pointer; }
+
+    .top-bar {
+      position: fixed; top: 14px; left: 14px; right: 14px; z-index: 10;
+      display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px;
+    }
+    .group { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .btn, .link, .pill {
+      border: 0; border-radius: 12px; padding: 8px 12px; font-size: 13px;
+      font-weight: 800; cursor: pointer; text-decoration: none;
+      background: rgba(15, 23, 42, 0.88); color: #e2e8f0;
+      border: 1px solid rgba(56, 189, 248, 0.45);
+    }
+    .link { color: #7dd3fc; }
+    .pill.active { background: #38bdf8; color: #051320; border-color: #38bdf8; }
+    .btn.naruto { border-color: #fb923c; color: #fed7aa; }
+    .btn.boruto { border-color: #38bdf8; color: #bae6fd; }
+    .btn.active { background: #facc15; color: #051320; border-color: #facc15; }
+
+    .hud-hp {
+      position: fixed; top: 64px; left: 50%; transform: translateX(-50%);
+      width: min(900px, calc(100vw - 28px)); z-index: 11;
+      display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px; align-items: center;
+      background: rgba(9, 15, 30, 0.78); border: 1px solid rgba(148, 163, 184, 0.35);
+      border-radius: 16px; padding: 10px 14px; backdrop-filter: blur(6px);
+    }
+    .hp-box { display: flex; flex-direction: column; gap: 5px; }
+    .hp-head { display: flex; justify-content: space-between; font-size: 13px; font-weight: 800; }
+    .hp-track {
+      height: 14px; border-radius: 999px; background: #1e293b; overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+    .hp-fill.n { height: 100%; width: 100%; background: linear-gradient(90deg, #ea580c, #fb923c); transition: width 0.2s ease; }
+    .hp-fill.b { height: 100%; width: 100%; background: linear-gradient(90deg, #0284c7, #38bdf8); transition: width 0.2s ease; margin-left: auto; }
+    .vs-badge { font-weight: 900; color: #facc15; font-size: 14px; padding: 0 4px; }
+
+    .dialogue-wrap {
+      position: fixed; left: 50%; bottom: 38px; transform: translateX(-50%);
+      width: min(900px, calc(100vw - 28px)); z-index: 12;
+      background: rgba(9, 15, 30, 0.92); border: 1.5px solid #38bdf8;
+      border-radius: 20px; padding: 16px 20px; backdrop-filter: blur(8px);
+    }
+    .speaker-row { display: flex; justify-content: space-between; margin-bottom: 8px; }
+    .speaker {
+      padding: 4px 12px; border-radius: 999px; font-size: 13px; font-weight: 900;
+      background: #fb923c; color: #051320;
+    }
+    .speaker.boruto { background: #38bdf8; }
+    .meta { font-size: 12px; color: #94a3b8; }
+    .line { min-height: 50px; font-size: 17px; line-height: 1.65; }
+    .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; }
+    .d-btn {
+      border: 0; border-radius: 10px; padding: 7px 14px; font-weight: 800;
+      font-size: 13px; cursor: pointer; background: #1e293b; color: #e2e8f0;
+    }
+    .d-btn.next { background: #facc15; color: #051320; }
+    .hints {
+      position: fixed; left: 50%; bottom: 10px; transform: translateX(-50%);
+      font-size: 12px; color: #94a3b8; z-index: 10; white-space: nowrap;
+    }
+  </style>
+</head>
+<body>
+  <div class="top-bar">
+    <div class="group">
+      <a class="link" href="./index.html">🏠 خروج</a>
+      <button class="pill" data-s="0">1. التحدي</button>
+      <button class="pill" data-s="1">2. النظرات</button>
+      <button class="pill" data-s="2">3. الشحن</button>
+      <button class="pill" data-s="3">4. التصادم</button>
+    </div>
+    <div class="group">
+      <button class="btn naruto" id="nAtk">🟠 ناروتو (Q)</button>
+      <button class="btn boruto" id="bAtk">🔵 بوروتو (E)</button>
+      <button class="btn" id="battleBtn">⚔️ قتال تلقائي (B)</button>
+      <button class="btn" id="resetBtn">🔄 إعادة (R)</button>
+      <button class="btn" id="soundBtn">🔊 صوت</button>
+    </div>
+  </div>
+
+  <div class="hud-hp">
+    <div class="hp-box">
+      <div class="hp-head"><span>ناروتو</span><span id="nHpText">100 / 100</span></div>
+      <div class="hp-track"><div class="hp-fill n" id="nHpBar"></div></div>
+    </div>
+    <div class="vs-badge">VS</div>
+    <div class="hp-box">
+      <div class="hp-head"><span>بوروتو</span><span id="bHpText">100 / 100</span></div>
+      <div class="hp-track"><div class="hp-fill b" id="bHpBar"></div></div>
+    </div>
+  </div>
+
+  <canvas id="c"></canvas>
+
+  <div class="dialogue-wrap">
+    <div class="speaker-row">
+      <span class="speaker" id="speaker">ناروتو</span>
+      <span class="meta" id="meta">مشهد 1/4 • حوار 1/2</span>
+    </div>
+    <div class="line" id="line"></div>
+    <div class="actions">
+      <button class="d-btn" id="prevBtn">← السابق</button>
+      <button class="d-btn next" id="nextBtn">التالي →</button>
+    </div>
+  </div>
+
+  <div class="hints">
+    Space: التالي • Q/E: هجوم • B: قتال تلقائي • R: إعادة HP • 1-4: مشهد • M: صوت
+  </div>
+
+  <script>
+    const canvas = document.getElementById('c');
+    const ctx = canvas.getContext('2d');
+    const speakerEl = document.getElementById('speaker');
+    const lineEl = document.getElementById('line');
+    const metaEl = document.getElementById('meta');
+    const pills = [...document.querySelectorAll('.pill')];
+    const nHpBar = document.getElementById('nHpBar');
+    const bHpBar = document.getElementById('bHpBar');
+    const nHpText = document.getElementById('nHpText');
+    const bHpText = document.getElementById('bHpText');
+    const battleBtn = document.getElementById('battleBtn');
+
+    const scenes = [
+      {
+        sky: ['#090d1e', '#312e81', '#0f172a'],
+        dialogues: [
+          { speaker: 'ناروتو', side: 'n', text: 'واش متأكد بغيتي تختابر القوة ديالي دابا يا بوروتو؟' },
+          { speaker: 'بوروتو', side: 'b', text: 'بغيت نشوف بعيني واش الهوكاغي قادر يوقف قدامي.' }
+        ]
+      },
+      {
+        sky: ['#111827', '#7c2d12', '#0f172a'],
+        dialogues: [
+          { speaker: 'بوروتو', side: 'b', text: 'السرعة ديالي تغيرات... ما غاديش نبقى غير ظل ديالك.' },
+          { speaker: 'ناروتو', side: 'n', text: 'مزيان! ورّيني شنو تعلمتي.' }
+        ]
+      },
+      {
+        sky: ['#071324', '#0369a1', '#0f172a'],
+        dialogues: [
+          { speaker: 'ناروتو', side: 'n', text: 'طاقة كاملة! خطوة وحدة وغادي تفهم.' },
+          { speaker: 'بوروتو', side: 'b', text: 'حتى أنا... هاد الضربة ما غاديش ترجع!' }
+        ]
+      },
+      {
+        sky: ['#1e1b4b', '#be185d', '#f59e0b'],
+        dialogues: [
+          { speaker: 'راوي', side: 'n', text: 'تصادم الطاقة البرتقالية والزرقاء يهز أفق القرية.' },
+          { speaker: 'ناروتو', side: 'n', text: 'نهاية الجولة الأولى... والاحترام كيبقى هو الأساس.' }
+        ]
+      }
+    ];
+
+    let sIdx = 0, dIdx = 0, cIdx = 0, timer = null;
+    let nHp = 100, bHp = 100, autoBattle = false, turn = 'n';
+    let soundOn = false, audioCtx = null;
+    let sparks = [], clash = 0, nPulse = 0, bPulse = 0, mouse = { x: 0, y: 0 };
+
+    function resize() {
+      canvas.width = innerWidth * devicePixelRatio;
+      canvas.height = innerHeight * devicePixelRatio;
+      ctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+    }
+    resize();
+    addEventListener('resize', resize);
+
+    function syncHp() {
+      nHp = Math.max(0, Math.min(100, nHp));
+      bHp = Math.max(0, Math.min(100, bHp));
+      nHpBar.style.width = `${nHp}%`;
+      bHpBar.style.width = `${bHp}%`;
+      nHpText.textContent = `${nHp} / 100`;
+      bHpText.textContent = `${bHp} / 100`;
+    }
+
+    function tone(freq, dur = 0.14) {
+      if (!soundOn) return;
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!audioCtx) audioCtx = new AC();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const o = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      o.type = 'sawtooth'; o.frequency.value = freq; g.gain.value = 0.04;
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(); o.stop(audioCtx.currentTime + dur);
+    }
+
+    function setBanner(speaker, side, text) {
+      clearInterval(timer);
+      speakerEl.textContent = speaker;
+      speakerEl.classList.toggle('boruto', side === 'b');
+      lineEl.textContent = '';
+      cIdx = 0;
+      timer = setInterval(() => {
+        lineEl.textContent += text[cIdx++] || '';
+        if (cIdx >= text.length) clearInterval(timer);
+      }, 20);
+    }
+
+    function renderDialogue() {
+      const sc = scenes[sIdx];
+      const d = sc.dialogues[dIdx];
+      metaEl.textContent = `مشهد ${sIdx + 1}/${scenes.length} • حوار ${dIdx + 1}/${sc.dialogues.length}`;
+      pills.forEach((p, i) => p.classList.toggle('active', i === sIdx));
+      setBanner(d.speaker, d.side, d.text);
+    }
+
+    function setScene(i, d = 0) {
+      sIdx = (i + scenes.length) % scenes.length;
+      dIdx = Math.max(0, Math.min(d, scenes[sIdx].dialogues.length - 1));
+      renderDialogue();
+      tone(420 + sIdx * 80, 0.12);
+    }
+
+    function nextDlg() {
+      const sc = scenes[sIdx];
+      if (cIdx < sc.dialogues[dIdx].text.length) {
+        clearInterval(timer);
+        lineEl.textContent = sc.dialogues[dIdx].text;
+        cIdx = lineEl.textContent.length;
+        return;
+      }
+      if (dIdx + 1 < sc.dialogues.length) { dIdx++; renderDialogue(); }
+      else setScene(sIdx + 1, 0);
+    }
+
+    function attack(side) {
+      const w = innerWidth, h = innerHeight * 0.56;
+      const fromX = side === 'n' ? w * 0.28 : w * 0.72;
+      const dir = side === 'n' ? 1 : -1;
+      const color = side === 'n' ? '#fb923c' : '#38bdf8';
+      if (side === 'n') nPulse = 1; else bPulse = 1;
+
+      const dmg = 8 + Math.floor(Math.random() * 11);
+      if (side === 'n') bHp -= dmg; else nHp -= dmg;
+      syncHp();
+
+      for (let i = 0; i < 28; i++) {
+        sparks.push({
+          x: fromX, y: h + (Math.random() - 0.5) * 40,
+          vx: dir * (6 + Math.random() * 10),
+          vy: (Math.random() - 0.5) * 5,
+          life: 1, color
+        });
+      }
+      clash = 0.8;
+      tone(side === 'n' ? 320 : 620, 0.18);
+
+      if (bHp === 0 || nHp === 0) {
+        autoBattle = false;
+        battleBtn.classList.remove('active');
+        const winner = bHp === 0 ? 'ناروتو' : 'بوروتو';
+        setBanner(winner, bHp === 0 ? 'n' : 'b', `انتهت الجولة! ${winner} حسم المواجهة. اضغط R لإعادة الجولة.`);
+      }
+    }
+
+    function resetBattle() {
+      nHp = 100; bHp = 100; turn = 'n';
+      autoBattle = false;
+      battleBtn.classList.remove('active');
+      syncHp();
+      renderDialogue();
+    }
+
+    setInterval(() => {
+      if (!autoBattle || nHp === 0 || bHp === 0) return;
+      attack(turn);
+      turn = turn === 'n' ? 'b' : 'n';
+    }, 950);
+
+    function drawFighter(x, y, side, hairColor, auraColor, pulse, t) {
+      const dir = side === 'n' ? 1 : -1;
+      ctx.save();
+      ctx.translate(x, y + Math.sin(t * 2 + (side === 'n' ? 0 : 1)) * 5);
+
+      const r = 68 + pulse * 36 + Math.sin(t * 6) * 6;
+      const grad = ctx.createRadialGradient(0, 0, 10, 0, 0, r);
+      grad.addColorStop(0, auraColor + 'aa');
+      grad.addColorStop(1, 'transparent');
+      ctx.fillStyle = grad;
+      ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
+
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath(); ctx.roundRect(-30, -10, 60, 105, 18); ctx.fill();
+
+      ctx.fillStyle = '#fde6c4';
+      ctx.beginPath(); ctx.ellipse(0, -45, 30, 34, 0, 0, Math.PI * 2); ctx.fill();
+
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(-31, -60, 62, 13);
+      ctx.fillStyle = auraColor;
+      ctx.fillRect(-10, -58, 20, 9);
+
+      ctx.fillStyle = hairColor;
+      ctx.beginPath();
+      ctx.moveTo(-34, -55);
+      for (let i = -3; i <= 3; i++) ctx.lineTo(i * 12, -88 - ((i + 3) % 2) * 10);
+      ctx.lineTo(34, -55);
+      ctx.closePath(); ctx.fill();
+
+      ctx.fillStyle = auraColor;
+      ctx.beginPath(); ctx.arc(dir * 46, 22, 14 + pulse * 14, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+
+    pills.forEach(p => p.onclick = () => setScene(+p.dataset.s, 0));
+    document.getElementById('nextBtn').onclick = nextDlg;
+    document.getElementById('prevBtn').onclick = () => setScene(sIdx - 1, 0);
+    canvas.onclick = nextDlg;
+    document.getElementById('nAtk').onclick = () => attack('n');
+    document.getElementById('bAtk').onclick = () => attack('b');
+    document.getElementById('resetBtn').onclick = resetBattle;
+
+    battleBtn.onclick = () => {
+      if (nHp === 0 || bHp === 0) { nHp = 100; bHp = 100; syncHp(); }
+      autoBattle = !autoBattle;
+      battleBtn.classList.toggle('active', autoBattle);
+    };
+
+    const soundBtn = document.getElementById('soundBtn');
+    soundBtn.onclick = () => {
+      soundOn = !soundOn; soundBtn.classList.toggle('active', soundOn);
+      soundBtn.textContent = soundOn ? '🔊 شغال' : '🔊 صوت';
+    };
+
+    addEventListener('mousemove', e => {
+      mouse.x = (e.clientX / innerWidth - 0.5) * 2;
+      mouse.y = (e.clientY / innerHeight - 0.5) * 2;
+    });
+
+    addEventListener('keydown', e => {
+      if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); nextDlg(); }
+      else if (e.code === 'KeyQ') attack('n');
+      else if (e.code === 'KeyE') attack('b');
+      else if (e.code === 'KeyB') battleBtn.click();
+      else if (e.code === 'KeyR') resetBattle();
+      else if (['Digit1', 'Digit2', 'Digit3', 'Digit4'].includes(e.code)) setScene(+e.code.slice(-1) - 1, 0);
+      else if (e.code === 'KeyM') soundBtn.click();
+    });
+
+    let t = 0;
+    function draw() {
+      t += 0.03;
+      const w = innerWidth, h = innerHeight;
+      const sc = scenes[sIdx];
