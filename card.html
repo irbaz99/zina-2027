@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Card • Runner 2027</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 20px;
+      background: radial-gradient(circle at top, #172554 0%, #070b14 65%);
+      color: #f8fafc;
+    }
+    .card {
+      width: 100%;
+      max-width: 420px;
+      background: #0f172a;
+      border: 2.5px solid #facc15;
+      border-radius: 24px;
+      padding: 24px 20px;
+      box-shadow: 0 0 28px rgba(250, 204, 21, 0.2);
+    }
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .badge {
+      font-size: 12px;
+      font-weight: 800;
+      color: #fde047;
+      background: rgba(250, 204, 21, 0.14);
+      border: 1px solid rgba(250, 204, 21, 0.45);
+      border-radius: 999px;
+      padding: 4px 12px;
+    }
+    .top-actions { display: flex; gap: 6px; }
+    .pill-btn {
+      border: 1.5px solid #22d3ee;
+      background: rgba(34, 211, 238, 0.14);
+      color: #67e8f9;
+      border-radius: 999px;
+      padding: 5px 11px;
+      font-size: 12px;
+      font-weight: 900;
+      cursor: pointer;
+    }
+    .sound-pill {
+      border-color: #facc15;
+      background: rgba(250, 204, 21, 0.14);
+      color: #fde047;
+    }
+    .profile {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    .avatar {
+      width: 60px;
+      height: 60px;
+      border-radius: 18px;
+      display: grid;
+      place-items: center;
+      font-size: 30px;
+      background: linear-gradient(135deg, #22d3ee, #4ade80);
+      color: #06131f;
+      font-weight: 900;
+      flex-shrink: 0;
+    }
+    h1 {
+      margin: 0 0 4px;
+      font-size: 22px;
+      font-weight: 900;
+    }
+    .subtitle {
+      margin: 0;
+      font-size: 13px;
+      color: #cbd5e1;
+    }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .stat {
+      background: #111827;
+      border: 1.5px solid #1e293b;
+      border-radius: 14px;
+      padding: 10px 8px;
+      text-align: center;
+    }
+    .stat-val {
+      font-size: 18px;
+      font-weight: 900;
+      color: #38bdf8;
+    }
+    .stat-lbl {
+      font-size: 11px;
+      color: #94a3b8;
+      margin-top: 2px;
+      font-weight: 700;
+    }
+    .skins-box {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      background: #111827;
+      border: 1.5px solid #1e293b;
+      border-radius: 14px;
+      padding: 10px 12px;
+      margin-bottom: 14px;
+      font-size: 12px;
+      font-weight: 800;
+      color: #cbd5e1;
+    }
+    .skin-preview {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 999px;
+      border: 1.5px solid #f8fafc;
+      display: inline-block;
+      vertical-align: middle;
+    }
+    .actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    a.btn {
+      display: block;
+      text-align: center;
+      text-decoration: none;
+      padding: 12px;
+      border-radius: 14px;
+      font-size: 14px;
+      font-weight: 900;
+      color: #06131f;
+    }
+    .btn-2d { background: #22d3ee; }
+    .btn-3d { background: #4ade80; }
+    .secondary-btn {
+      width: 100%;
+      margin-top: 10px;
+      border: 1.5px solid #38bdf8;
+      border-radius: 14px;
+      padding: 10px 12px;
+      font-size: 13px;
+      font-weight: 900;
+      cursor: pointer;
+      background: rgba(56, 189, 248, 0.14);
+      color: #7dd3fc;
+    }
+    .reset-btn {
+      width: 100%;
+      margin-top: 8px;
+      border: 1.5px solid #fb7185;
+      border-radius: 14px;
+      padding: 10px 12px;
+      font-size: 13px;
+      font-weight: 900;
+      cursor: pointer;
+      background: rgba(244, 63, 94, 0.14);
+      color: #fda4af;
+    }
+    .wipe-btn {
+      width: 100%;
+      margin-top: 8px;
+      border: 1.5px solid #f59e0b;
+      border-radius: 14px;
+      padding: 10px 12px;
+      font-size: 13px;
+      font-weight: 900;
+      cursor: pointer;
+      background: rgba(245, 158, 11, 0.16);
+      color: #fcd34d;
+    }
+    .reset-btn:active, .secondary-btn:active, .wipe-btn:active, .pill-btn:active {
+      transform: translateY(1px);
+    }
+    .home-link {
+      display: block;
+      text-align: center;
+      margin-top: 12px;
+      text-decoration: none;
+      color: #fde047;
+      font-size: 13px;
+      font-weight: 800;
+    }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <div class="top-bar">
+      <div class="badge" id="badge">بطاقة اللاعب</div>
+      <div class="top-actions">
+        <button class="pill-btn sound-pill" id="soundBtn" type="button">🔊 ON</button>
+        <button class="pill-btn" id="langBtn" type="button">FR</button>
+      </div>
+    </div>
+
+    <div class="profile">
+      <div class="avatar">⚡</div>
+      <div>
+        <h1 id="name">أشرف آيت لحسن</h1>
+        <p class="subtitle" id="role">بيسي فيزيك • Runner 2027</p>
+      </div>
+    </div>
+
+    <div class="stats">
+      <div class="stat">
+        <div class="stat-val" id="bestScore">0</div>
+        <div class="stat-lbl" id="bestScoreLbl">أعلى نتيجة</div>
+      </div>
+      <div class="stat">
+        <div class="stat-val" id="bestStreak">0</div>
+        <div class="stat-lbl" id="bestStreakLbl">أعلى Streak</div>
+      </div>
+      <div class="stat">
+        <div class="stat-val" id="soundState">ON</div>
+        <div class="stat-lbl" id="soundLbl">الصوت</div>
+      </div>
+    </div>
+
+    <div class="skins-box">
+      <span id="skinsLbl">ألوان 3D الحالية:</span>
+      <div class="skin-preview">
+        <span><span id="playerDotLbl">اللاعب</span> <span class="dot" id="playerDot"></span></span>
+        <span><span id="trainDotLbl">القطار</span> <span class="dot" id="trainDot"></span></span>
+      </div>
+    </div>
+
+    <div class="actions">
+      <a class="btn btn-2d" id="btn2d" href="./subway.html">⚡ Subway 2D</a>
+      <a class="btn btn-3d" id="btn3d" href="./subway3d.html">🕶️ Subway 3D</a>
+    </div>
+
+    <button class="secondary-btn" id="resetColorsBtn" type="button">🎨 إعادة ألوان اللاعب والقطار للافتراضي</button>
+    <button class="reset-btn" id="resetBtn" type="button">🗑️ تصفير أرقام 2D و3D</button>
+    <button class="wipe-btn" id="wipeAllBtn" type="button">⚠️ تصفير جميع الإعدادات والأرقام دفعة واحدة</button>
+
+    <a class="home-link" id="homeLink" href="./index.html">🏠 الرجوع للرئيسية</a>
+  </main>
+
+  <script>
+    const DEFAULT_PLAYER_COLOR = 0x38bdf8;
+    const DEFAULT_TRAIN_COLOR = 0xf43f5e;
+    const RECORD_KEYS = ['runner_best', 'runner3d_best', 'runner_best_streak', 'runner3d_best_streak'];
+    const ALL_GAME_KEYS = [
+      ...RECORD_KEYS,
+      'runner_sound',
+      'runner3d_player_color',
+      'runner3d_train_color',
+      'hub_lang'
+    ];
+
+    const i18n = {
+      ar: {
+        dir: 'rtl',
+        lang: 'ar',
+        toggle: 'FR',
+        badge: 'بطاقة اللاعب',
+        name: 'أشرف آيت لحسن',
+        role: 'بيسي فيزيك • Runner 2027',
+        bestScoreLbl: 'أعلى نتيجة',
+        bestStreakLbl: 'أعلى Streak',
+        soundLbl: 'الصوت',
+        skinsLbl: 'ألوان 3D الحالية:',
+        playerDotLbl: 'اللاعب',
+        trainDotLbl: 'القطار',
+        btn2d: '⚡ Subway 2D',
+        btn3d: '🕶️ Subway 3D',
+        resetColorsBtn: '🎨 إعادة ألوان اللاعب والقطار للافتراضي',
+        confirmResetColors: 'واش بغيتي ترجع ألوان اللاعب والقطار للألوان الافتراضية؟',
+        resetBtn: '🗑️ تصفير أرقام 2D و3D',
+        confirmReset: 'واش متأكد بغيتي تصفر جميع أرقام 2D و3D المحفوظة؟',
+        wipeAllBtn: '⚠️ تصفير جميع الإعدادات والأرقام دفعة واحدة',
+        confirmWipeAll: 'واش متأكد بغيتي تمسح جميع الإعدادات (اللغة، الصوت، الألوان) والأرقام دفعة واحدة؟',
+        home: '🏠 الرجوع للرئيسية'
+      },
+      fr: {
+        dir: 'ltr',
+        lang: 'fr',
+        toggle: 'AR',
+        badge: 'Carte joueur',
+        name: 'Achraf Ait Lahcen',
+        role: 'PC Physique • Runner 2027',
+        bestScoreLbl: 'Record',
+        bestStreakLbl: 'Streak max',
+        soundLbl: 'Audio',
+        skinsLbl: 'Couleurs 3D :',
+        playerDotLbl: 'Joueur',
+        trainDotLbl: 'Train',
+        btn2d: '⚡ Subway 2D',
+        btn3d: '🕶️ Subway 3D',
+        resetColorsBtn: '🎨 Réinitialiser couleurs joueur & train',
+        confirmResetColors: 'Rétablir les couleurs par défaut du joueur et du train ?',
+        resetBtn: '🗑️ Réinitialiser records 2D & 3D',
+        confirmReset: 'Confirmer la suppression des records 2D et 3D ?',
+        wipeAllBtn: '⚠️ Tout réinitialiser (réglages & records)',
+        confirmWipeAll: 'Supprimer tous les réglages (langue, audio, couleurs) et records ?',
+        home: '🏠 Retour accueil'
+      }
+    };
+
+    const langBtn = document.getElementById('langBtn');
+    const soundBtn = document.getElementById('soundBtn');
+    const resetColorsBtn = document.getElementById('resetColorsBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const wipeAllBtn = document.getElementById('wipeAllBtn');
+    const bestScoreEl = document.getElementById('bestScore');
+    const bestStreakEl = document.getElementById('bestStreak');
+    const soundStateEl = document.getElementById('soundState');
+    const playerDot = document.getElementById('playerDot');
+    const trainDot = document.getElementById('trainDot');
+    let currentLang = localStorage.getItem('hub_lang') === 'fr' ? 'fr' : 'ar';
+
+    function hexToCss(num) {
+      return '#' + Number(num).toString(16).padStart(6, '0');
+    }
+
+    function syncColorDots() {
+      const pCol = Number(localStorage.getItem('runner3d_player_color') || DEFAULT_PLAYER_COLOR);
+      const tCol = Number(localStorage.getItem('runner3d_train_color') || DEFAULT_TRAIN_COLOR);
+      playerDot.style.background = hexToCss(pCol);
+      trainDot.style.background = hexToCss(tCol);
+    }
+
+    function isSoundOn() {
+      return localStorage.getItem('runner_sound') !== 'off';
+    }
+
+    function syncSoundUI() {
+      const on = isSoundOn();
+      soundStateEl.textContent = on ? 'ON' : 'OFF';
+      soundBtn.textContent = on ? '🔊 ON' : '🔇 OFF';
+    }
+
+    function refreshStats() {
+      const best2d = Number(localStorage.getItem('runner_best') || 0);
+      const best3d = Number(localStorage.getItem('runner3d_best') || 0);
+      const streak2d = Number(localStorage.getItem('runner_best_streak') || 0);
+      const streak3d = Number(localStorage.getItem('runner3d_best_streak') || 0);
+
+      bestScoreEl.textContent = Math.max(best2d, best3d);
+      bestStreakEl.textContent = Math.max(streak2d, streak3d);
+      syncSoundUI();
+      syncColorDots();
+    }
+
+    function applyLang(lang) {
+      currentLang = lang === 'fr' ? 'fr' : 'ar';
+      const t = i18n[currentLang];
+      document.documentElement.lang = t.lang;
+      document.documentElement.dir = t.dir;
+      localStorage.setItem('hub_lang', t.lang);
+
+      langBtn.textContent = t.toggle;
+      document.getElementById('badge').textContent = t.badge;
+      document.getElementById('name').textContent = t.name;
+      document.getElementById('role').textContent = t.role;
+      document.getElementById('bestScoreLbl').textContent = t.bestScoreLbl;
+      document.getElementById('bestStreakLbl').textContent = t.bestStreakLbl;
+      document.getElementById('soundLbl').textContent = t.soundLbl;
+      document.getElementById('skinsLbl').textContent = t.skinsLbl;
+      document.getElementById('playerDotLbl').textContent = t.playerDotLbl;
+      document.getElementById('trainDotLbl').textContent = t.trainDotLbl;
+      document.getElementById('btn2d').textContent = t.btn2d;
+      document.getElementById('btn3d').textContent = t.btn3d;
+      resetColorsBtn.textContent = t.resetColorsBtn;
+      resetBtn.textContent = t.resetBtn;
+      wipeAllBtn.textContent = t.wipeAllBtn;
+      document.getElementById('homeLink').textContent = t.home;
+    }
+
+    soundBtn.addEventListener('click', () => {
+      const nextOn = !isSoundOn();
+      localStorage.setItem('runner_sound', nextOn ? 'on' : 'off');
+      syncSoundUI();
+    });
+
+    resetColorsBtn.addEventListener('click', () => {
+      if (confirm(i18n[currentLang].confirmResetColors)) {
+        localStorage.removeItem('runner3d_player_color');
+        localStorage.removeItem('runner3d_train_color');
+        syncColorDots();
+      }
+    });
+
+    resetBtn.addEventListener('click', () => {
+      if (confirm(i18n[currentLang].confirmReset)) {
+        RECORD_KEYS.forEach((k) => localStorage.removeItem(k));
+        refreshStats();
+      }
+    });
+
+    wipeAllBtn.addEventListener('click', () => {
+      if (confirm(i18n[currentLang].confirmWipeAll)) {
+        ALL_GAME_KEYS.forEach((k) => localStorage.removeItem(k));
+        refreshStats();
+        applyLang('ar');
+      }
+    });
+
+    refreshStats();
+    applyLang(currentLang);
+    langBtn.addEventListener('click', () => {
+      applyLang(currentLang === 'fr' ? 'ar' : 'fr');
+    });
+  </script>
+</body>
+</html>
