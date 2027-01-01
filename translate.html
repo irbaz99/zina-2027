@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>مترجم سريع • Translate App</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0; min-height: 100vh; padding: 18px;
+      background: #070b14; color: #f8fafc;
+      display: grid; place-items: center;
+    }
+    .app {
+      width: 100%; max-width: 560px;
+      background: #0f172a; border: 1.5px solid #22d3ee;
+      border-radius: 22px; padding: 18px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+    }
+    .top {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      margin-bottom: 14px;
+    }
+    h1 { margin: 0; font-size: 18px; color: #38bdf8; }
+    .back {
+      text-decoration: none; color: #06131f; background: #22d3ee;
+      padding: 6px 12px; border-radius: 12px; font-weight: 800; font-size: 12px;
+    }
+    .bar {
+      display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px;
+      margin-bottom: 12px;
+    }
+    select, button {
+      border: 0; border-radius: 12px; padding: 10px 12px;
+      font-weight: 800; font-size: 13px; cursor: pointer;
+    }
+    select { background: #1e293b; color: #f8fafc; border: 1px solid #334155; }
+    .swap { background: #facc15; color: #06131f; padding: 10px 14px; }
+    textarea {
+      width: 100%; min-height: 118px; resize: vertical;
+      border-radius: 14px; border: 1.5px solid #334155;
+      background: #070b14; color: #f8fafc; padding: 12px;
+      font-size: 15px; line-height: 1.5; outline: none;
+    }
+    textarea:focus { border-color: #38bdf8; }
+    .output {
+      margin-top: 10px; min-height: 118px;
+      border-radius: 14px; border: 1.5px solid #1e293b;
+      background: #091120; padding: 12px; font-size: 15px; line-height: 1.5;
+      color: #e2e8f0; white-space: pre-wrap;
+    }
+    .actions {
+      display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px;
+    }
+    .primary { background: #38bdf8; color: #06131f; flex: 1; }
+    .secondary { background: #1e293b; color: #e2e8f0; }
+    .status { margin-top: 8px; font-size: 12px; color: #94a3b8; min-height: 18px; }
+    .history { margin-top: 16px; border-top: 1px solid #1e293b; padding-top: 12px; }
+    .history h2 { margin: 0 0 8px; font-size: 13px; color: #94a3b8; }
+    .h-item {
+      background: #070b14; border: 1px solid #1e293b; border-radius: 12px;
+      padding: 8px 10px; margin-bottom: 8px; font-size: 13px; cursor: pointer;
+    }
+    .h-item small { color: #38bdf8; display: block; margin-bottom: 2px; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="top">
+      <h1>🌐 مترجم سريع</h1>
+      <a class="back" href="./index.html">🏠 الرئيسية</a>
+    </div>
+
+    <div class="bar">
+      <select id="fromLang">
+        <option value="ar">العربية</option>
+        <option value="fr">الفرنسية</option>
+        <option value="en">الإنجليزية</option>
+        <option value="es">الإسبانية</option>
+      </select>
+      <button class="swap" id="swapBtn" title="عكس اللغات">⇄</button>
+      <select id="toLang">
+        <option value="en" selected>الإنجليزية</option>
+        <option value="fr">الفرنسية</option>
+        <option value="ar">العربية</option>
+        <option value="es">الإسبانية</option>
+      </select>
+    </div>
+
+    <textarea id="srcText" placeholder="اكتب النص هنا للترجمة..."></textarea>
+    <div class="output" id="outText">الترجمة غادي تبان هنا...</div>
+
+    <div class="actions">
+      <button class="primary" id="translateBtn">ترجم دابا</button>
+      <button class="secondary" id="speakBtn">🔊 نطق</button>
+      <button class="secondary" id="copyBtn">📋 نسخ</button>
+      <button class="secondary" id="clearBtn">🗑️ مسح</button>
+    </div>
+    <div class="status" id="status"></div>
+
+    <div class="history">
+      <h2>آخر الترجمات</h2>
+      <div id="historyList"></div>
+    </div>
+  </div>
+
+  <script>
+    const fromLang = document.getElementById('fromLang');
+    const toLang = document.getElementById('toLang');
+    const srcText = document.getElementById('srcText');
+    const outText = document.getElementById('outText');
+    const statusEl = document.getElementById('status');
+    const historyList = document.getElementById('historyList');
+
+    const speechMap = { ar: 'ar-SA', fr: 'fr-FR', en: 'en-US', es: 'es-ES' };
+    let history = JSON.parse(localStorage.getItem('tr_history') || '[]');
+
+    function renderHistory() {
+      historyList.innerHTML = '';
+      if (!history.length) {
+        historyList.innerHTML = '<div style="color:#64748b;font-size:12px;">ما كاين والو من قبل.</div>';
+        return;
+      }
+      history.slice(0, 6).forEach(item => {
+        const div = document.createElement('div');
+        div.className = 'h-item';
+        div.innerHTML = `<small>${item.from} → ${item.to}</small><div>${item.src}</div><div style="color:#cbd5e1;">${item.out}</div>`;
+        div.onclick = () => {
+          fromLang.value = item.from;
+          toLang.value = item.to;
+          srcText.value = item.src;
+          outText.textContent = item.out;
+        };
+        historyList.appendChild(div);
+      });
+    }
+
+    async function translateNow() {
+      const q = srcText.value.trim();
+      if (!q) {
+        outText.textContent = 'اكتب نص أولاً.';
+        return;
+      }
+      if (fromLang.value === toLang.value) {
+        outText.textContent = q;
+        statusEl.textContent = 'نفس اللغة المختارة.';
+        return;
+      }
+      statusEl.textContent = '⏳ جاري الترجمة...';
+      try {
+        const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(q)}&langpair=${fromLang.value}|${toLang.value}`;
+        const res = await fetch(url);
+        const data = await res.json();
+        const translated = data?.responseData?.translatedText || 'تعذرت الترجمة.';
+        outText.textContent = translated;
+        statusEl.textContent = '✅ تمت الترجمة';
+
+        history.unshift({ from: fromLang.value, to: toLang.value, src: q, out: translated });
+        history = history.slice(0, 12);
+        localStorage.setItem('tr_history', JSON.stringify(history));
+        renderHistory();
+      } catch {
+        statusEl.textContent = '⚠️ تأكد من الاتصال بالإنترنت.';
+      }
+    }
+
+    document.getElementById('translateBtn').onclick = translateNow;
+    document.getElementById('swapBtn').onclick = () => {
+      const tmp = fromLang.value;
+      fromLang.value = toLang.value;
+      toLang.value = tmp;
+      if (outText.textContent && !outText.textContent.includes('غادي تبان')) {
+        const prevSrc = srcText.value;
+        srcText.value = outText.textContent;
+        outText.textContent = prevSrc;
+      }
+    };
+    document.getElementById('copyBtn').onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(outText.textContent);
+        statusEl.textContent = '📋 تم النسخ.';
+      } catch {
+        statusEl.textContent = 'تعذر النسخ.';
+      }
+    };
+    document.getElementById('clearBtn').onclick = () => {
+      srcText.value = '';
+      outText.textContent = 'الترجمة غادي تبان هنا...';
+      statusEl.textContent = '';
+    };
+    document.getElementById('speakBtn').onclick = () => {
+      if (!('speechSynthesis' in window)) return;
+      const utter = new SpeechSynthesisUtterance(outText.textContent);
+      utter.lang = speechMap[toLang.value] || 'en-US';
+      speechSynthesis.cancel();
+      speechSynthesis.speak(utter);
+    };
+
+    renderHistory();
+  </script>
+</body>
+</html>
