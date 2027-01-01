@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Janaat • 2027</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 20px;
+      background: radial-gradient(circle at top right, #1e1b4b 0%, #064e3b 55%, #070b12 100%);
+      color: #f8fafc;
+    }
+    .card {
+      width: 100%; max-width: 430px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(253, 224, 71, 0.25);
+      border-radius: 26px; padding: 28px 22px;
+      box-shadow: 0 24px 65px rgba(0, 0, 0, 0.55);
+      backdrop-filter: blur(14px);
+    }
+    .top {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 12px; color: #fde68a; margin-bottom: 18px;
+    }
+    .badge {
+      padding: 5px 11px; border-radius: 999px; font-weight: 700;
+      background: rgba(250, 204, 21, 0.18); color: #fef08a;
+      border: 1px solid rgba(250, 204, 21, 0.4);
+    }
+    h1 { margin: 0 0 8px; font-size: 28px; text-align: center; }
+    p { margin: 0 0 20px; text-align: center; color: #e2e8f0; font-size: 15px; line-height: 1.7; }
+    .actions { display: grid; gap: 11px; }
+    button {
+      width: 100%; border: 0; border-radius: 15px; padding: 14px 16px;
+      font-size: 15px; font-weight: 800; cursor: pointer;
+      transition: transform 0.12s ease, filter 0.15s ease;
+    }
+    button:hover { filter: brightness(1.06); }
+    button:active { transform: scale(0.98); }
+    .btn-gold { background: linear-gradient(135deg, #f59e0b, #fde047); color: #1c1304; }
+    .btn-mint { background: linear-gradient(135deg, #10b981, #2dd4bf); color: #042019; }
+    .btn-rose { background: linear-gradient(135deg, #ec4899, #fb7185); color: #fff; }
+    .box {
+      margin-top: 18px; padding: 15px; border-radius: 16px; display: none;
+      background: rgba(7, 11, 18, 0.86); border: 1px solid rgba(253, 224, 71, 0.35);
+      text-align: center; line-height: 1.7; font-size: 14px;
+    }
+    .copy-btn {
+      margin-top: 11px; background: #fef08a; color: #1c1304; padding: 11px; font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <div class="top">
+      <span class="badge">JANAAT • 2027</span>
+      <span>2027</span>
+    </div>
+    <h1>مرحباً Janaat ✨</h1>
+    <p>اختاري جملة لـ 2027 ونسخيها بضغطة وحدة.</p>
+    <div class="actions">
+      <button class="btn-gold" onclick="setMsg('عام 2027 يكون عام خير وبركة ليك يا Janaat ✨')">خير وبركة ✨</button>
+      <button class="btn-mint" onclick="setMsg('توفيق كبير وطريق منور في 2027 يا Janaat 🌿')">توفيق ونور 🌿</button>
+      <button class="btn-rose" onclick="setMsg('فرحة دايمة وراحة البال في كل خطوة يا Janaat 🌸')">فرح وراحة 🌸</button>
+    </div>
+    <div class="box" id="box">
+      <div id="msg"></div>
+      <button class="copy-btn" onclick="copyMsg()">نسخ الجملة</button>
+    </div>
+  </main>
+  <script>
+    let current = '';
+    function setMsg(text) {
+      current = text;
+      document.getElementById('msg').textContent = text;
+      document.getElementById('box').style.display = 'block';
+    }
+    function copyMsg() {
+      if (!current) return;
+      navigator.clipboard?.writeText(current);
+    }
+  </script>
+</body>
+</html>
