@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nada • 2027</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 20px;
+      background: radial-gradient(circle at top, #1b2236 0%, #090c14 70%);
+      color: #f8fafc;
+    }
+    .wrap {
+      width: 100%; max-width: 430px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 26px; padding: 28px 22px;
+      box-shadow: 0 24px 65px rgba(0, 0, 0, 0.55);
+      backdrop-filter: blur(14px);
+    }
+    .top {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 12px; color: #cbd5e1; margin-bottom: 18px;
+    }
+    .badge {
+      padding: 5px 11px; border-radius: 999px; font-weight: 700;
+      background: rgba(56, 189, 248, 0.18); color: #7dd3fc;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+    h1 { margin: 0 0 10px; font-size: 28px; text-align: center; }
+    p { margin: 0 0 20px; text-align: center; line-height: 1.75; color: #cbd5e1; font-size: 15px; }
+    .choices { display: grid; gap: 11px; }
+    button {
+      width: 100%; border: 0; border-radius: 15px; padding: 14px 16px;
+      font-size: 15px; font-weight: 700; cursor: pointer;
+      transition: transform 0.12s ease, filter 0.15s ease;
+    }
+    button:hover { filter: brightness(1.06); }
+    button:active { transform: scale(0.98); }
+    .btn-emerald { background: linear-gradient(135deg, #10b981, #059669); color: #04150f; }
+    .btn-sunset { background: linear-gradient(135deg, #f97316, #eab308); color: #1c1004; }
+    .btn-neon { background: linear-gradient(135deg, #ec4899, #8b5cf6); color: #fff; }
+    .result {
+      margin-top: 18px; padding: 15px; border-radius: 16px; display: none;
+      background: rgba(15, 23, 42, 0.8); border: 1px solid rgba(148, 163, 184, 0.3);
+      line-height: 1.7; font-size: 14px;
+    }
+    .copy-btn {
+      margin-top: 11px; background: linear-gradient(135deg, #06b6d4, #3b82f6);
+      color: #05111a; padding: 11px; font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+  <section class="wrap">
+    <div class="top">
+      <span class="badge">NADA • 2027</span>
+      <span>2027</span>
+    </div>
+    <h1>مرحباً Nada ✨</h1>
+    <p>اختاري جملة لـ 2027 وغادي تقدري تنسخيها بضغطة وحدة.</p>
+    <div class="choices">
+      <button class="btn-emerald" onclick="setMsg('عام 2027 يكون عام نجاح وتوفيق ليك يا Nada 💚')">نجاح وتوفيق 💚</button>
+      <button class="btn-sunset" onclick="setMsg('راحة البال والهناء في كل خطوة ليك يا Nada 🧡')">راحة البال 🧡</button>
+      <button class="btn-neon" onclick="setMsg('أيام زوينة ومفاجآت تفرحك في 2027 يا Nada 💜')">مفاجآت تفرحك 💜</button>
+    </div>
+    <div class="result" id="result">
+      <div id="msgText"></div>
+      <button class="copy-btn" onclick="copyMsg()">نسخ الجملة</button>
+    </div>
+  </section>
+  <script>
+    let current = '';
+    function setMsg(text) {
+      current = text;
+      document.getElementById('msgText').textContent = text;
+      document.getElementById('result').style.display = 'block';
+    }
+    function copyMsg() {
+      if (!current) return;
+      navigator.clipboard?.writeText(current);
+    }
+  </script>
+</body>
+</html>
