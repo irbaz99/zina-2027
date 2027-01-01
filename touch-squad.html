@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Touch Squad 3D</title>
+  <style>
+    * { box-sizing: border-box; touch-action: none; user-select: none; -webkit-user-select: none; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: #070b14; color: #f8fafc; overflow: hidden; }
+    #stage { width: 100vw; height: 100vh; position: relative; }
+    .hud {
+      position: fixed; top: 10px; left: 10px; right: 10px; z-index: 10;
+      display: flex; justify-content: space-between; gap: 8px; pointer-events: none;
+    }
+    .pill {
+      background: rgba(15, 23, 42, 0.85); border: 1.5px solid #22d3ee;
+      border-radius: 12px; padding: 6px 10px; font-size: 13px; font-weight: 900;
+    }
+    .exit {
+      pointer-events: auto; text-decoration: none; color: #7dd3fc;
+      background: rgba(56, 189, 248, 0.18); border: 1.5px solid #38bdf8;
+      border-radius: 12px; padding: 6px 10px; font-size: 12px; font-weight: 900;
+    }
+    .crosshair {
+      position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%);
+      width: 24px; height: 24px; border: 2px solid #facc15; border-radius: 999px;
+      pointer-events: none; z-index: 10;
+    }
+    .crosshair.hit { border-color: #fb7185; transform: translate(-50%, -50%) scale(1.35); }
+    .joy-zone {
+      position: fixed; left: 18px; bottom: 18px; width: 124px; height: 124px;
+      border-radius: 999px; border: 2px dashed rgba(34, 211, 238, 0.55);
+      background: rgba(15, 23, 42, 0.35); z-index: 12;
+    }
+    .joy-knob {
+      position: absolute; left: 50%; top: 50%; width: 48px; height: 48px;
+      margin: -24px 0 0 -24px; border-radius: 999px;
+      background: rgba(34, 211, 238, 0.85); box-shadow: 0 0 14px rgba(34, 211, 238, 0.6);
+    }
+    .actions {
+      position: fixed; right: 16px; bottom: 18px; z-index: 12;
+      display: grid; grid-template-columns: repeat(2, 74px); gap: 8px;
+    }
+    button.tbtn {
+      border: 0; border-radius: 16px; padding: 14px 8px; font-weight: 900;
+      font-size: 13px; cursor: pointer; color: #06131f; background: #38bdf8;
+    }
+    .fire { background: #fb7185; color: #fff; grid-column: span 2; padding: 16px; }
+    .med { background: #4ade80; }
+    .aim { background: #facc15; }
+    .banner {
+      position: fixed; inset: 0; display: none; place-items: center; z-index: 25;
+      background: rgba(7, 11, 20, 0.8); text-align: center; padding: 20px;
+    }
+    .banner.show { display: grid; }
+    .box {
+      background: #0f172a; border: 2px solid #22d3ee; border-radius: 20px; padding: 22px; max-width: 320px;
+    }
+  </style>
+</head>
+<body>
+  <div id="stage"></div>
+  <div class="crosshair" id="crosshair"></div>
+
+  <div class="hud">
+    <div style="display:flex;gap:6px;align-items:center;">
+      <a class="exit" href="./index.html">🏠 خروج</a>
+      <div class="pill">❤️ <span id="hp">100</span> | 🎯 <span id="kills">0</span></div>
+    </div>
+    <div class="pill">🔫 <span id="ammo">30</span> | 🧱 <span id="gloo">3</span> | 🩹 <span id="med">2</span></div>
+  </div>
+
+  <div class="joy-zone" id="joyZone"><div class="joy-knob" id="joyKnob"></div></div>
+
+  <div class="actions">
+    <button class="tbtn aim" id="aimBtn">🎯 AIM</button>
+    <button class="tbtn med" id="medBtn">🩹 MED</button>
+    <button class="tbtn" id="glooBtn">🧱 GLOO</button>
+    <button class="tbtn" id="reloadBtn">🔄 REL</button>
+    <button class="tbtn fire" id="fireBtn">🔥 FIRE</button>
+  </div>
+
+  <div class="banner" id="banner">
+    <div class="box">
+      <h2 id="bTitle" style="margin:0 0 8px;">انتهت الجولة</h2>
+      <p id="bSub" style="margin:0 0 14px;color:#cbd5e1;"></p>
+      <button class="tbtn" id="restartBtn" style="width:100%;">إعادة اللعب</button>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'https://unpkg.com/three@0.160.0/build/three.module.js';
+
+    const stage = document.getElementById('stage');
+    const crosshair = document.getElementById('crosshair');
+    const hpEl = document.getElementById('hp');
+    const killsEl = document.getElementById('kills');
+    const ammoEl = document.getElementById('ammo');
+    const glooEl = document.getElementById('gloo');
+    const medEl = document.getElementById('med');
+    const joyZone = document.getElementById('joyZone');
+    const joyKnob = document.getElementById('joyKnob');
+    const banner = document.getElementById('banner');
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0b1120);
+    scene.fog = new THREE.Fog(0x0b1120, 16, 60);
+
+    const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 120);
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(innerWidth, innerHeight);
+    stage.appendChild(renderer.domElement);
+
+    scene.add(new THREE.AmbientLight(0xffffff, 0.95));
+    const dirLight = new THREE.DirectionalLight(0x38bdf8, 1.2);
+    dirLight.position.set(10, 22, 12);
+    scene.add(dirLight);
+
+    const floor = new THREE.Mesh(
+      new THREE.PlaneGeometry(70, 70),
+      new THREE.MeshStandardMaterial({ color: 0x1e293b })
+    );
+    floor.rotation.x = -Math.PI / 2;
+    scene.add(floor);
+    scene.add(new THREE.GridHelper(70, 28, 0x22d3ee, 0x0f172a));
+
+    // سلاح داخل الكاميرا
+    const gun = new THREE.Mesh(
+      new THREE.BoxGeometry(0.16, 0.18, 0.72),
+      new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.5, roughness: 0.3 })
+    );
+    gun.position.set(0.34, -0.32, -0.74);
+    camera.add(gun);
+    scene.add(camera);
+
+    // بناء شخصية مركبة (رأس + خوذة + جسم + ذراعين + رجلين)
+    function createCharacter(shirtColor, helmetColor) {
+      const root = new THREE.Group();
+      const matShirt = new THREE.MeshStandardMaterial({ color: shirtColor });
+      const matSkin = new THREE.MeshStandardMaterial({ color: 0xf1c27d });
+      const matHelmet = new THREE.MeshStandardMaterial({ color: helmetColor, metalness: 0.35, roughness: 0.4 });
+      const matPants = new THREE.MeshStandardMaterial({ color: 0x1e293b });
+
+      const torso = new THREE.Mesh(new THREE.BoxGeometry(0.95, 1.05, 0.52), matShirt);
+      torso.position.y = 1.15;
+      root.add(torso);
+
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.34, 16, 16), matSkin);
+      head.position.y = 1.98;
+      root.add(head);
+
+      const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.38, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.58), matHelmet);
+      helmet.position.y = 2.04;
+      root.add(helmet);
+
+      const legL = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.75, 0.38), matPants);
+      legL.position.set(-0.24, 0.38, 0);
+      const legR = legL.clone();
+      legR.position.x = 0.24;
+      root.add(legL, legR);
+
+      const armL = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.78, 0.28), matShirt);
+      armL.position.set(-0.64, 1.2, 0.12);
+      const armR = armL.clone();
+      armR.position.x = 0.64;
+      root.add(armL, armR);
+
+      return { root, legL, legR };
+    }
+
+    // أصوات Web Audio
+    let audioCtx = null;
+    function shotSound() {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!audioCtx) audioCtx = new AC();
+      if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+      const buf = audioCtx.createBuffer(1, Math.floor(audioCtx.sampleRate * 0.12), audioCtx.sampleRate);
+      const ch = buf.getChannelData(0);
+      for (let i = 0; i < ch.length; i++) ch[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ch.length * 0.3));
+      const src = audioCtx.createBufferSource();
+      src.buffer = buf;
+      const g = audioCtx.createGain();
+      g.gain.value = 0.24;
+      src.connect(g); g.connect(audioCtx.destination);
+      src.start();
+    }
+
+    let hp = 100, ammo = 30, gloo = 3, med = 2, kills = 0, yaw = 0, aim = false, ended = false;
+    let bots = [], walls = [];
+
+    function syncHUD() {
+      hpEl.textContent = hp; ammoEl.textContent = ammo;
+      glooEl.textContent = gloo; medEl.textContent = med; killsEl.textContent = kills;
+    }
+
+    function spawnBots() {
+      bots.forEach(b => scene.remove(b.c.root));
+      bots = [];
+      const coords = [[-8, -16], [8, -18], [0, -25], [12, -6]];
+      coords.forEach(([x, z], i) => {
+        const c = createCharacter(i % 2 ? 0xe11d48 : 0xea580c, i % 2 ? 0x38bdf8 : 0xfacc15);
+        c.root.position.set(x, 0, z);
+        scene.add(c.root);
+        bots.push({ c, hp: 70, alive: true, cd: 70 + i * 25, phase: i * 1.3, dir: i % 2 ? 1 : -1 });
+      });
+    }
+
+    function reset() {
+      walls.forEach(w => scene.remove(w)); walls = [];
+      hp = 100; ammo = 30; gloo = 3; med = 2; kills = 0; yaw = 0; aim = false; ended = false;
+      camera.position.set(0, 1.7, 13);
+      banner.classList.remove('show');
+      syncHUD(); spawnBots();
+    }
+
+    function fire() {
+      if (ended || ammo <= 0) return;
+      ammo--; syncHUD(); shotSound();
+      gun.position.z = -0.55;
+      const spread = aim ? 0.004 : 0.018;
+      const ray = new THREE.Raycaster();
+      ray.setFromCamera(new THREE.Vector2((Math.random() - 0.5) * spread, (Math.random() - 0.5) * spread), camera);
+      const targets = [...bots.filter(b => b.alive).map(b => b.c.root), ...walls];
+      const hits = ray.intersectObjects(targets, true);
+      if (!hits.length) return;
+      const hitObj = hits[0].object;
+      if (walls.includes(hitObj)) return;
+      const bot = bots.find(b => b.alive && (b.c.root === hitObj || b.c.root.children.includes(hitObj) || hitObj.parent === b.c.root));
+      if (!bot) return;
+      bot.hp -= 35;
+      crosshair.classList.add('hit');
+      setTimeout(() => crosshair.classList.remove('hit'), 120);
+      if (bot.hp <= 0) {
+        bot.alive = false; bot.c.root.visible = false;
+        kills++; syncHUD();
+        if (bots.every(b => !b.alive)) {
+          ended = true;
+          document.getElementById('bTitle').textContent = '🏆 Booyah!';
+          document.getElementById('bSub').textContent = `Kills: ${kills}`;
+          banner.classList.add('show');
+        }
+      }
+    }
+
+    // Joystick باللمس
+    let joyId = null, joyVec = { x: 0, y: 0 };
+    joyZone.addEventListener('pointerdown', e => { joyId = e.pointerId; updateJoy(e); });
+    window.addEventListener('pointermove', e => {
+      if (e.pointerId === joyId) updateJoy(e);
+      else if (e.pointerId === lookId && !ended) {
+        const dx = e.clientX - lastX;
+        lastX = e.clientX;
+        yaw -= dx * (aim ? 0.0045 : 0.0075);
+      }
+    });
+    function updateJoy(e) {
+      const r = joyZone.getBoundingClientRect();
+      const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+      let dx = e.clientX - cx, dy = e.clientY - cy;
+      const max = 42, len = Math.hypot(dx, dy);
+      if (len > max) { dx = (dx / len) * max; dy = (dy / len) * max; }
+      joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+      joyVec = { x: dx / max, y: dy / max };
+    }
+
+    // سحب الشاشة للتصويب/الدوران باللمس
+    let lookId = null, lastX = 0;
+    renderer.domElement.addEventListener('pointerdown', e => {
+      if (e.clientX > innerWidth * 0.25) { lookId = e.pointerId; lastX = e.clientX; }
+    });
+    window.addEventListener('pointerup', e => {
+      if (e.pointerId === joyId) { joyId = null; joyVec = { x: 0, y: 0 }; joyKnob.style.transform = 'translate(0,0)'; }
+      if (e.pointerId === lookId) lookId = null;
+    });
+
+    document.getElementById('fireBtn').onclick = fire;
+    document.getElementById('reloadBtn').onclick = () => { ammo = 30; syncHUD(); };
+    document.getElementById('aimBtn').onclick = () => { aim = !aim; };
+    document.getElementById('medBtn').onclick = () => { if (med > 0 && hp < 100) { med--; hp = Math.min(100, hp + 30); syncHUD(); } };
+    document.getElementById('glooBtn').onclick = () => {
+      if (gloo <= 0) return; gloo--; syncHUD();
+      const f = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
+      const p = camera.position.clone().addScaledVector(f, 3.5);
+      const w = new THREE.Mesh(new THREE.BoxGeometry(4.2, 2.5, 0.4), new THREE.MeshStandardMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.72 }));
+      w.position.set(p.x, 1.25, p.z); w.rotation.y = yaw;
+      scene.add(w); walls.push(w);
+    };
+    document.getElementById('restartBtn').onclick = reset;
+
+    reset();
+    function loop() {
+      requestAnimationFrame(loop);
+      camera.fov += ((aim ? 44 : 70) - camera.fov) * 0.2;
+      camera.updateProjectionMatrix();
+      gun.position.z += ((aim ? -0.58 : -0.74) - gun.position.z) * 0.25;
+
+      if (!ended) {
+        camera.rotation.order = 'YXZ';
+        camera.rotation.y = yaw;
+        const f = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
+        const r = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
+        camera.position.addScaledVector(f, -joyVec.y * 0.22);
+        camera.position.addScaledVector(r, joyVec.x * 0.22);
+        camera.position.x = Math.max(-28, Math.min(28, camera.position.x));
+        camera.position.z = Math.max(-28, Math.min(28, camera.position.z));
+
+        for (const b of bots) {
+          if (!b.alive) continue;
+          b.c.root.position.x += b.dir * 0.045;
+          if (Math.abs(b.c.root.position.x) > 16) b.dir *= -1;
+          b.c.root.lookAt(camera.position.x, 0, camera.position.z);
+          b.phase += 0.14;
+          b.c.legL.rotation.x = Math.sin(b.phase) * 0.5;
+          b.c.legR.rotation.x = -Math.sin(b.phase) * 0.5;
+
+          b.cd--;
+          if (b.cd <= 0 && b.c.root.position.distanceTo(camera.position) < 30) {
+            b.cd = 100;
+            if (Math.random() < 0.35) {
+              hp = Math.max(0, hp - 10); syncHUD();
+              if (hp <= 0) {
+                ended = true;
+                document.getElementById('bTitle').textContent = '💀 خسرت';
+                document.getElementById('bSub').textContent = `Kills: ${kills}`;
+                banner.classList.add('show');
+              }
+            }
+          }
+        }
+      }
+      renderer.render(scene, camera);
+    }
+    loop();
+  </script>
+</body>
+</html>
